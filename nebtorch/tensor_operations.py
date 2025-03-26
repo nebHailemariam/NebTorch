@@ -23,11 +23,12 @@ class Tensor:
 
         if not self.requires_grad:
             raise Exception("require_grad is set to False")
+
         if not self.grad:
-            self.grad = np.zeros_like(self.data)
+            self.grad = np.zeros_like(self.data, dtype=self.data.dtype)
 
         if grad is None:
-            grad = np.ones_like(self.data)
+            grad = np.ones_like(self.data, dtype=self.data.dtype)
 
         self.grad += grad
 
@@ -86,6 +87,18 @@ class Tensor:
 
     def __isub__(self, other: "Tensor"):
         op = Sub()
+        return op(self, tensor(other))
+
+    def __mul__(self, other: "Tensor"):
+        op = Mul()
+        return op(self, tensor(other))
+
+    def __rmul__(self, other: "Tensor"):
+        op = Mul()
+        return op(self, tensor(other))
+
+    def __imul__(self, other: "Tensor"):
+        op = Mul()
         return op(self, tensor(other))
 
 
@@ -155,4 +168,34 @@ class Sub:
         if b.requires_grad:
             b_grad = unbroadcast(grad_output, b)
             b_grad = -1 * b_grad
+            b.backward(b_grad, z)
+
+
+class Mul:
+
+    def __call__(self, a: Tensor, b: Tensor):
+        return self.forward(a, b)
+
+    def forward(self, a: Tensor, b: Tensor):
+        requires_grad = a.requires_grad or b.requires_grad
+
+        self.context = (a, b)
+
+        data = a.data * b.data
+        out = Tensor(data, requires_grad=requires_grad, operation=self)
+
+        a.children.append(out)
+        b.children.append(out)
+
+        return out
+
+    def backward(self, grad_output: np.array, z):
+
+        a, b = self.context
+
+        if a.requires_grad:
+            a_grad = unbroadcast(grad_output, a) * b.data
+            a.backward(a_grad, z)
+        if b.requires_grad:
+            b_grad = unbroadcast(grad_output, b) * a.data
             b.backward(b_grad, z)
