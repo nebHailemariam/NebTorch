@@ -77,15 +77,15 @@ class Tensor:
         return op(self, tensor(other))
 
     def __sub__(self, other: "Tensor"):
-        op = Add()
+        op = Sub()
         return op(self, tensor(other))
 
     def __rsub__(self, other: "Tensor"):
-        op = Add()
+        op = Sub()
         return op(self, tensor(other))
 
     def __isub__(self, other: "Tensor"):
-        op = Add()
+        op = Sub()
         return op(self, tensor(other))
 
 
