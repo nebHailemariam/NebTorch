@@ -1,5 +1,7 @@
-def unbroadcast(grad, a):
+import numpy as np
 
+
+def unbroadcast(grad: np.array, a):
     grad_dim = len(grad.shape)
     in_dim = len(a.shape)
 

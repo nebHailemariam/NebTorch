@@ -14,20 +14,17 @@ class Tensor:
         self.operation = operation
         self.children = []
         self.shape = self.data.shape
-
-        if self.requires_grad:
-            self.grad = np.zeros_like(data)
+        self.grad = None
 
     def __repr__(self):
         return f"""({self.data}, requires_grad = {self.requires_grad})"""
 
-    def data(self):
-        return self.data
-
     def backward(self, grad=None, z=None):
 
         if not self.requires_grad:
-            raise "require_grad is set to False"
+            raise Exception("require_grad is set to False")
+        if not self.grad:
+            self.grad = np.zeros_like(self.data)
 
         if grad is None:
             grad = np.ones_like(self.data)
@@ -35,7 +32,12 @@ class Tensor:
         self.grad += grad
 
         if z is not None:
-            self.children.remove(z)
+            if z in self.children:
+                self.children.remove(z)
+            else:
+                raise Exception(
+                    "Z is not a child of this tensor. It's likely that the backward was run for this tensor and the child was removed"
+                )
 
         if self.operation:
             if not self.children:
@@ -49,7 +51,7 @@ class Tensor:
 
     def zero_grad(self):
         if not self.requires_grad:
-            raise "require_grad is set to False"
+            raise Exception("require_grad is set to False")
 
         self.grad = np.zeros_like(self.grad)
 
@@ -62,15 +64,15 @@ class Tensor:
                 parent.zero_grad_tree()
             self.operation = None
 
-    def __add__(self, other):
+    def __add__(self, other: "Tensor"):
         op = Add()
         return op(self, tensor(other))
 
-    def __radd__(self, other):
+    def __radd__(self, other: "Tensor"):
         op = Add()
         return op(self, tensor(other))
 
-    def __iadd__(self, other):
+    def __iadd__(self, other: "Tensor"):
         op = Add()
         return op(self, tensor(other))
 
@@ -82,9 +84,6 @@ def tensor(data):
 
 
 class Add:
-    def __init__(self):
-        super().__init__()
-
     def __call__(self, a: Tensor, b: Tensor):
         return self.forward(a, b)
 
@@ -92,7 +91,7 @@ class Add:
         requires_grad = a.requires_grad or b.requires_grad
 
         data = a.data + b.data
-        out = Tensor(data, requires_grad)
+        out = Tensor(data, requires_grad, operation=self)
 
         self.parents = (a, b)
 
@@ -103,14 +102,14 @@ class Add:
 
         return out
 
-    def backward(self, grad_output: Tensor, z):
+    def backward(self, grad_output: np.array, z):
 
         a, b = self.context
 
         if a.requires_grad:
-            a_grad = unbroadcast(grad_output.data, a)
+            a_grad = unbroadcast(grad_output, a)
             a.backward(a_grad, z)
 
         if b.requires_grad:
-            b_grad = unbroadcast(grad_output.data, b)
+            b_grad = unbroadcast(grad_output, b)
             b.backward(b_grad, z)
