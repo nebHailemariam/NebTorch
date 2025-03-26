@@ -101,6 +101,10 @@ class Tensor:
         op = Mul()
         return op(self, tensor(other))
 
+    def __truediv__(self, other: "Tensor"):
+        op = Div()
+        return op(self, tensor(other))
+
 
 def tensor(data):
     if isinstance(data, Tensor):
@@ -198,4 +202,34 @@ class Mul:
             a.backward(a_grad, z)
         if b.requires_grad:
             b_grad = unbroadcast(grad_output, b) * a.data
+            b.backward(b_grad, z)
+
+
+class Div:
+
+    def __call__(self, a: Tensor, b: Tensor):
+        return self.forward(a, b)
+
+    def forward(self, a: Tensor, b: Tensor):
+        requires_grad = a.requires_grad or b.requires_grad
+
+        self.context = (a, b)
+
+        data = a.data / b.data
+        out = Tensor(data, requires_grad=requires_grad, operation=self)
+
+        a.children.append(out)
+        b.children.append(out)
+
+        return out
+
+    def backward(self, grad_output: np.array, z):
+
+        a, b = self.context
+
+        if a.requires_grad:
+            a_grad = unbroadcast(grad_output, a) / b.data
+            a.backward(a_grad, z)
+        if b.requires_grad:
+            b_grad = unbroadcast(grad_output, b) * a.data * -(b.data**-2)
             b.backward(b_grad, z)
