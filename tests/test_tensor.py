@@ -53,13 +53,13 @@ def test_sub():
 
     # Assert
     assert w_torch.grad == w.grad
-    # assert b_torch.grad == b.grad
-    # assert y_torch.tolist() == y.data.tolist()
+    assert b_torch.grad == b.grad
+    assert y_torch.tolist() == y.data.tolist()
 
-    # # Act: Backward
-    # y.backward()
-    # y_torch.backward(torch.ones_like(y_torch))
+    # Act: Backward
+    y.backward()
+    y_torch.backward(torch.ones_like(y_torch))
 
     # # Assert
-    # assert w_torch.grad.tolist() == w.grad.tolist()
-    # assert b_torch.grad.tolist() == b.grad.tolist()
+    assert w_torch.grad.tolist() == w.grad.tolist()
+    assert b_torch.grad.tolist() == b.grad.tolist()
