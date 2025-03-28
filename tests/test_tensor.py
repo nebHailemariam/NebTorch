@@ -134,3 +134,150 @@ def test_div():
     assert [
         pytest.approx(sublist, rel=1e-6) for sublist in b_torch.grad.tolist()
     ] == b.grad.tolist()
+
+
+def test_transpose():
+    # Arrange
+    x_torch = torch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    y_torch = x_torch.T
+
+    # Act: Forward
+    x = nebtorch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    y = x.T
+
+    # # Assert
+    assert x_torch.grad == x.grad
+    assert y_torch.tolist() == y.data.tolist()
+
+    y.backward()
+    y_torch.backward(torch.ones_like(y_torch))
+
+    # Assert
+    assert x_torch.grad.tolist() == x.grad.tolist()
+
+
+def test_matmul():
+    # Arrange
+    w_torch = torch.tensor(
+        np.array([[10, 30, 40], [20, 40, 60], [30, 50, 70]], dtype=np.float32),
+        requires_grad=True,
+    )
+    x_torch = torch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    y_torch = w_torch @ x_torch.T
+
+    # Act: Forward
+    w = nebtorch.tensor(
+        np.array([[10, 30, 40], [20, 40, 60], [30, 50, 70]], dtype=np.float32),
+        requires_grad=True,
+    )
+    x = nebtorch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    y = w @ x.T
+
+    # Assert
+    assert w_torch.grad == w.grad
+    assert x_torch.grad == x.grad
+    assert y_torch.tolist() == y.data.tolist()
+
+    # Act: Backward
+    y.backward()
+    y_torch.backward(torch.ones_like(y_torch))
+
+    # Assert
+    assert [
+        pytest.approx(sublist, rel=1e-6) for sublist in w_torch.grad.tolist()
+    ] == w.grad.tolist()
+    assert [
+        pytest.approx(sublist, rel=1e-6) for sublist in x_torch.grad.tolist()
+    ] == x.grad.tolist()
+
+
+def test_log():
+    # Arrange
+    x_torch = torch.tensor(
+        np.array(
+            [[2, 3, 4], [1, 1, 2], [10, 4, 5], [1, 10, 2], [3, 1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    y_torch = x_torch.log()
+
+    # Act: Forward
+    x = nebtorch.tensor(
+        np.array(
+            [[2, 3, 4], [1, 1, 2], [10, 4, 5], [1, 10, 2], [3, 1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    y = x.log()
+
+    # # Assert
+    assert x_torch.grad == x.grad
+    assert [
+        pytest.approx(sublist, rel=1e-6) for sublist in y_torch.tolist()
+    ] == y.data.tolist()
+
+    y.backward()
+    y_torch.backward(torch.ones_like(y_torch))
+
+    # # Assert
+    assert x_torch.grad.tolist() == x.grad.tolist()
+
+
+def test_exp():
+    # Arrange
+    x_torch = torch.tensor(
+        np.array(
+            [[2, 3, 4], [1, 1, 2], [10, 4, 5], [1, 10, 2], [3, 1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    y_torch = x_torch.exp()
+
+    # Act: Forward
+    x = nebtorch.tensor(
+        np.array(
+            [[2, 3, 4], [1, 1, 2], [10, 4, 5], [1, 10, 2], [3, 1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    y = x.exp()
+
+    # # Assert
+    assert x_torch.grad == x.grad
+    assert [
+        pytest.approx(sublist, rel=1e-6) for sublist in y_torch.tolist()
+    ] == y.data.tolist()
+
+    y.backward()
+    y_torch.backward(torch.ones_like(y_torch))
+
+    # # Assert
+    assert x_torch.grad.tolist() == x.grad.tolist()
