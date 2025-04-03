@@ -7,9 +7,10 @@ def tensor(data, requires_grad=False):
     return Tensor(data, requires_grad=requires_grad)
 
 
-def parameter(data):
+class Parameter(Tensor):
 
-    return Tensor(data, requires_grad=True)
+    def __init__(self, data, requires_grad=True, operation=None):
+        super().__init__(data, requires_grad, operation)
 
 
 def zeros(shape, requires_grad=False):
