@@ -1,4 +1,4 @@
-from typing import Union
+from typing import Literal, Optional, Union
 import numpy as np
 from .utils import unbroadcast
 
@@ -108,6 +108,26 @@ class Tensor:
     def __matmul__(self, other: "Tensor"):
         op = MatMul()
         return op(self, other)
+
+    def __pow__(self, pow: Union[int, float]):
+        op = Pow()
+        return op(self, pow)
+
+    def mean(
+        self,
+        keepdims: Literal[False, True] = True,
+        axis: Optional[int] = None,
+    ):
+        op = Mean()
+        return op(self, axis=axis, keepdims=keepdims)
+
+    def sum(
+        self,
+        keepdims: Literal[False, True] = True,
+        axis: Optional[int] = None,
+    ):
+        op = Sum()
+        return op(self, axis=axis, keepdims=keepdims)
 
     @property
     def T(self):
@@ -357,4 +377,107 @@ class Exp:
 
         if a.requires_grad:
             a_grad = unbroadcast(grad_output, a) * np.exp(a.data)
+            a.backward(a_grad, z)
+
+
+class Pow:
+
+    def __call__(self, a: Tensor, pow: Union[int, float]):
+        return self.forward(a, pow)
+
+    def forward(self, a: Tensor, pow: Union[int, float]):
+        requires_grad = a.requires_grad
+
+        self.context = (a, pow)
+
+        data = a.data**pow
+        out = Tensor(data, requires_grad=requires_grad, operation=self)
+
+        a.children.append(out)
+
+        return out
+
+    def backward(self, grad_output: np.array, z):
+
+        a, pow = self.context
+
+        if a.requires_grad:
+            a_grad = pow * unbroadcast(grad_output, a) * (a.data ** (pow - 1))
+            a.backward(a_grad, z)
+
+
+class Mean:
+
+    def __call__(
+        self,
+        a: Tensor,
+        keepdims: Literal[False, True] = None,
+        axis: Optional[int] = None,
+    ):
+        return self.forward(a, keepdims, axis)
+
+    def forward(
+        self,
+        a: Tensor,
+        keepdims: Literal[False, True] = True,
+        axis: Optional[int] = None,
+    ):
+        requires_grad = a.requires_grad
+
+        self.context = (a,)
+        self.axis = axis
+
+        data = np.mean(a.data, axis=axis, keepdims=keepdims)
+        out = Tensor(data, requires_grad=requires_grad, operation=self)
+
+        a.children.append(out)
+
+        return out
+
+    def backward(self, grad_output: np.array, z):
+        # print(grad_output)
+        # print("hello", np.prod(1 / np.array(a.shape)[self.axis]))
+        (a,) = self.context
+
+        if a.requires_grad:
+            a_grad = unbroadcast(grad_output, a) * np.prod(
+                1 / np.array(a.shape)[self.axis]
+            )
+            a.backward(a_grad, z)
+
+
+class Sum:
+
+    def __call__(
+        self,
+        a: Tensor,
+        keepdims: Literal[False, True] = None,
+        axis: Optional[int] = None,
+    ):
+        return self.forward(a, keepdims, axis)
+
+    def forward(
+        self,
+        a: Tensor,
+        keepdims: Literal[False, True] = True,
+        axis: Optional[int] = None,
+    ):
+        requires_grad = a.requires_grad
+
+        self.context = (a,)
+        self.axis = axis
+
+        data = np.sum(a.data, axis=axis, keepdims=keepdims)
+        out = Tensor(data, requires_grad=requires_grad, operation=self)
+
+        a.children.append(out)
+
+        return out
+
+    def backward(self, grad_output: np.array, z):
+
+        (a,) = self.context
+
+        if a.requires_grad:
+            a_grad = unbroadcast(grad_output, a) * np.ones_like(a.data)
             a.backward(a_grad, z)

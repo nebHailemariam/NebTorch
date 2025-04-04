@@ -280,4 +280,101 @@ def test_exp():
     y_torch.backward(torch.ones_like(y_torch))
 
     # # Assert
+    assert [
+        pytest.approx(sublist, rel=1e-6) for sublist in x_torch.grad.tolist()
+    ] == x.grad.tolist()
+
+
+def test_pow():
+    # Arrange
+    w_torch = torch.tensor(
+        np.array([[10], [20], [30]], dtype=np.float32), requires_grad=True
+    )
+    y_torch = w_torch**5
+
+    # Act: Forward
+    w = nebtorch.tensor(
+        np.array([[10], [20], [30]], dtype=np.float32), requires_grad=True
+    )
+    y = w**5
+
+    # Assert
+    assert w_torch.grad == w.grad
+    assert y_torch.tolist() == y.data.tolist()
+
+    # Act: Backward
+    y_torch.retain_grad()
+    y_torch.backward(torch.ones_like(y_torch))
+
+    y.backward()
+
+    # # Assert
+    assert [
+        pytest.approx(sublist, rel=1e-6) for sublist in y_torch.grad.tolist()
+    ] == y.grad.tolist()
+
+
+def test_mean():
+    # Arrange
+    x_torch = torch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    out_torch = x_torch.mean(axis=None, keepdim=True)
+
+    # Act: Forward
+    x = nebtorch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    out = x.mean(axis=None, keepdims=True)
+
+    # # Assert
+    assert x_torch.grad == x.grad
+    assert out_torch.tolist() == out.data.tolist()
+
+    # Act
+    out.backward()
+    out_torch.backward(torch.ones_like(out_torch))
+
+    # # Assert
+    assert x_torch.grad.tolist() == x.grad.tolist()
+
+
+def test_sum():
+    # Arrange
+    x_torch = torch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    out_torch = x_torch.sum(axis=None, keepdim=True)
+
+    # Act: Forward
+    x = nebtorch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    out = x.sum(axis=None, keepdims=True)
+
+    # # Assert
+    assert x_torch.grad == x.grad
+    assert out_torch.tolist() == out.data.tolist()
+
+    # Act
+    out.backward()
+    out_torch.backward(torch.ones_like(out_torch))
+
+    # # Assert
     assert x_torch.grad.tolist() == x.grad.tolist()
