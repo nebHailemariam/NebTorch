@@ -479,5 +479,5 @@ class Sum:
         (a,) = self.context
 
         if a.requires_grad:
-            a_grad = unbroadcast(grad_output, a) * np.ones_like(a)
+            a_grad = unbroadcast(grad_output, a) * np.ones_like(a.data)
             a.backward(a_grad, z)
