@@ -66,6 +66,30 @@ def test_sub():
     assert b_torch.grad.tolist() == b.grad.tolist()
 
 
+def test_neg():
+    # Arrange
+    input_torch = torch.tensor(
+        np.array([[10], [20], [30]], dtype=np.float32), requires_grad=True
+    )
+    input = nebtorch.tensor(
+        np.array([[10], [20], [30]], dtype=np.float32), requires_grad=True
+    )
+    # Act: Forward
+    neg_input_torch = -input_torch
+    neg_input = -input
+
+    # Assert
+    assert input_torch.grad == input.grad
+    assert neg_input_torch.tolist() == neg_input.data.tolist()
+
+    # Act: Backward
+    neg_input.backward()
+    neg_input_torch.backward(torch.ones_like(neg_input_torch))
+
+    # Assert
+    assert input_torch.grad.tolist() == input.grad.tolist()
+
+
 def test_mul():
     # Arrange
     w_torch = torch.tensor(
