@@ -24,7 +24,7 @@ class Tensor:
         if not self.requires_grad:
             raise Exception("require_grad is set to False")
 
-        if not self.grad:
+        if self.grad is None:
             self.grad = np.zeros_like(self.data, dtype=self.data.dtype)
 
         if grad is None:
@@ -290,14 +290,13 @@ class Div:
         return out
 
     def backward(self, grad_output: np.array, z):
-
         a, b = self.context
 
         if a.requires_grad:
-            a_grad = unbroadcast(grad_output, a) / b.data
+            a_grad = unbroadcast(grad_output / b.data, a)
             a.backward(a_grad, z)
         if b.requires_grad:
-            b_grad = unbroadcast(grad_output, b) * a.data * -(b.data**-2)
+            b_grad = unbroadcast(grad_output * (-a.data / (b.data * b.data)), b)
             b.backward(b_grad, z)
 
 
