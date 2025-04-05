@@ -89,6 +89,10 @@ class Tensor:
         op = Sub()
         return op(self, tensor(other))
 
+    def __neg__(self):
+        op = Neg()
+        return op(self)
+
     def __mul__(self, other: "Tensor"):
         op = Mul()
         return op(self, tensor(other))
@@ -210,6 +214,31 @@ class Sub:
             b_grad = unbroadcast(grad_output, b)
             b_grad = -1 * b_grad
             b.backward(b_grad, z)
+
+
+class Neg:
+
+    def __call__(self, a: Tensor):
+        return self.forward(a)
+
+    def forward(self, a: Tensor):
+        requires_grad = a.requires_grad
+        self.context = (a,)
+
+        data = -1 * a.data
+        out = Tensor(data, requires_grad=requires_grad, operation=self)
+
+        a.children.append(out)
+
+        return out
+
+    def backward(self, grad_output: np.array, z):
+
+        (a,) = self.context
+
+        if a.requires_grad:
+            a_grad = -1 * unbroadcast(grad_output, a)
+            a.backward(a_grad, z)
 
 
 class Mul:
