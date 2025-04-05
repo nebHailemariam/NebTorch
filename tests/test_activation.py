@@ -2,11 +2,13 @@ import numpy as np
 import torch
 import nebtorch
 from torch.nn import (
+    GELU as torch_GELU,
+    ReLU as torch_ReLU,
     Softmax as torch_Softmax,
     Sigmoid as torch_Sigmoid,
     Tanh as torch_Tanh,
 )
-from nebtorch.nn import Softmax, Sigmoid, Tanh
+from nebtorch.nn import GELU, ReLU, Softmax, Sigmoid, Tanh
 
 
 def test_sigmoid():
@@ -70,16 +72,16 @@ def test_tanh():
     out_torch = torch_activation(input_torch)
     out = activation(input)
 
-    # # Assert: Forward
+    # Assert: Forward
     assert input_torch.grad == input.grad
     assert out_torch.shape == out.shape
     assert np.allclose(out_torch.detach().numpy(), out.data, atol=1e-6)
 
-    # # Act
+    # Act
     out.backward()
     out_torch.backward(torch.ones_like(out_torch))
 
-    # # Assert
+    # Assert
     assert np.allclose(input_torch.detach().numpy(), input.data, atol=1e-6)
 
 
@@ -107,14 +109,88 @@ def test_softmax():
     out_torch = torch_activation(input_torch)
     out = activation(input)
 
-    # # Assert: Forward
+    # Assert: Forward
     assert input_torch.grad == input.grad
     assert out_torch.shape == out.shape
     assert np.allclose(out_torch.detach().numpy(), out.data, atol=1e-6)
 
-    # # # Act
+    #  Act
     out.backward()
-    # out_torch.backward(torch.ones_like(out_torch))
+    out_torch.backward(torch.ones_like(out_torch))
 
-    # # # Assert
-    # assert np.allclose(input_torch.detach().numpy(), input.data, atol=1e-6)
+    # Assert
+    assert np.allclose(input_torch.detach().numpy(), input.data, atol=1e-6)
+
+
+def test_relu():
+    # Arrange
+    input_torch = torch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+
+    input = nebtorch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    torch_activation = torch_ReLU()
+    activation = ReLU()
+
+    # Act
+    out_torch = torch_activation(input_torch)
+    out = activation(input)
+
+    # Assert: Forward
+    assert input_torch.grad == input.grad
+    assert out_torch.shape == out.shape
+    assert np.allclose(out_torch.detach().numpy(), out.data, atol=1e-6)
+
+    # Act
+    out.backward()
+    out_torch.backward(torch.ones_like(out_torch))
+
+    # Assert
+    assert np.allclose(input_torch.detach().numpy(), input.data, atol=1e-6)
+
+
+def test_gelu():
+    # Arrange
+    input_torch = torch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+
+    input = nebtorch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    torch_activation = torch_GELU()
+    activation = GELU()
+
+    # Act
+    out_torch = torch_activation(input_torch)
+    out = activation(input)
+
+    # Assert: Forward
+    assert input_torch.grad == input.grad
+    assert out_torch.shape == out.shape
+    assert np.allclose(out_torch.detach().numpy(), out.data, atol=1e-6)
+
+    # # Act
+    out.backward()
+    out_torch.backward(torch.ones_like(out_torch))
+
+    # Assert: Backward
+    assert np.allclose(input_torch.detach().numpy(), input.data, atol=1e-6)
