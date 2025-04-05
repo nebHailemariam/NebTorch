@@ -27,5 +27,4 @@ class MSELoss(Loss):
             out = se.mean()
         else:
             out = se.sum()
-        print("Yeah", se, out)
         return out
