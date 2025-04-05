@@ -2,9 +2,9 @@ import numpy as np
 from .tensor_operations import *
 
 
-def tensor(data, requires_grad=False):
+def tensor(data, requires_grad=False, operation=None):
 
-    return Tensor(data, requires_grad=requires_grad)
+    return Tensor(data, requires_grad=requires_grad, operation=operation)
 
 
 class Parameter(Tensor):
