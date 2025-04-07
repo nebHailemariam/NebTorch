@@ -1,7 +1,10 @@
 import torch
-from torch.nn import MSELoss as torch_MSELoss
+from torch.nn import (
+    CrossEntropyLoss as torch_CrossEntropyLoss,
+    MSELoss as torch_MSELoss,
+)
 import nebtorch
-from nebtorch.nn import MSELoss
+from nebtorch.nn import CrossEntropyLoss, MSELoss
 import numpy as np
 
 
@@ -38,3 +41,38 @@ def test_mse():
 
     # Assert
     assert input_torch.grad.tolist() == input.grad.tolist()
+
+
+def test_crossentropy():
+    # Arrange
+    input_torch = torch.tensor(
+        np.array([[10, 1, -1], [1, 3, 1], [3, 4, 5]], dtype=np.float32),
+        requires_grad=True,
+    )
+    target_torch = torch.tensor(
+        np.array([1, 2, 2], dtype=np.float32), requires_grad=False
+    ).type(torch.LongTensor)
+
+    input = nebtorch.tensor(
+        np.array([[10, 1, -1], [1, 3, 1], [3, 4, 5]], dtype=np.float32),
+        requires_grad=True,
+    )
+    target = nebtorch.tensor(np.array([1, 2, 2], dtype=np.int32), requires_grad=False)
+
+    torch_criterion = torch_CrossEntropyLoss()
+    criterion = CrossEntropyLoss()
+
+    # # Assert
+    torch_loss = torch_criterion(input_torch, target_torch)
+    torch_loss.retain_grad()
+    loss = criterion(input, target)
+
+    assert torch_loss.grad == loss.grad
+    assert abs(torch_loss.item() - loss.data.item()) < 1e-6
+
+    # Act: Backward
+    torch_loss.backward(torch.ones_like(torch_loss))
+    loss.backward()
+
+    # # Assert
+    assert torch.allclose(input_torch.grad, torch.tensor(input.grad), atol=1e-6)

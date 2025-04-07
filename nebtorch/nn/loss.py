@@ -1,6 +1,9 @@
 from typing import Literal, Optional
 from nebtorch.nn.module import Module
 from nebtorch.tensor_operations import Tensor
+from .activation import Softmax
+import numpy as np
+from nebtorch.tensor import tensor
 
 
 class Loss(Module):
@@ -28,3 +31,21 @@ class MSELoss(Loss):
         else:
             out = se.sum()
         return out
+
+
+class CrossEntropyLoss(Loss):
+    def __init__(self):
+        super().__init__()
+        self.act = Softmax()
+
+    def forward(self, input: Tensor, target: Tensor) -> Tensor:
+        probs = self.act(input)
+
+        num_classes = input.shape[1]
+        one_hot = tensor(np.eye(num_classes)[target.data])
+
+        # Zero out all probabilities except correct class, then sum to get probability of correct class
+        class_probs = (one_hot * probs).sum(axis=1)
+        nll_loss = -class_probs.log()
+
+        return nll_loss.mean()
