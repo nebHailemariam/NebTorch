@@ -463,8 +463,7 @@ class Mean:
         return out
 
     def backward(self, grad_output: np.array, z):
-        # print(grad_output)
-        # print("hello", np.prod(1 / np.array(a.shape)[self.axis]))
+
         (a,) = self.context
 
         if a.requires_grad:
