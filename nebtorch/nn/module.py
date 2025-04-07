@@ -11,3 +11,6 @@ class Module:
 
     def forward(self, *args) -> Tensor:
         raise NotImplemented
+
+    def backward(self, *args) -> None:
+        raise NotImplemented
