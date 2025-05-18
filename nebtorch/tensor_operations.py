@@ -9,7 +9,7 @@ class Tensor:
         self, data: Union[np.array, list], requires_grad: bool = False, operation=None
     ) -> None:
 
-        self.data = np.array(data)
+        self.data: np.ndarray = np.array(data)
         self.requires_grad = requires_grad
         self.operation = operation
         self.children = []
@@ -145,6 +145,10 @@ class Tensor:
     def exp(self):
         op = Exp()
         return op(self)
+
+    def max(self, dim=int | None, keepdims: Literal[False, True] = False):
+        op = Max()
+        return op(self, dim=dim, keepdims=keepdims)
 
 
 def tensor(data):
@@ -501,10 +505,49 @@ class Sum:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z):
 
         (a,) = self.context
 
         if a.requires_grad:
             a_grad = unbroadcast(grad_output, a) * np.ones_like(a.data)
+            a.backward(a_grad, z)
+
+
+class Max:
+
+    def __call__(
+        self, a: Tensor, dim=int | None, keepdims: Literal[False, True] = False
+    ):
+        return self.forward(a, dim, keepdims)
+
+    def forward(
+        self, a: Tensor, dim=int | None, keepdims: Literal[False, True] = False
+    ):
+
+        requires_grad = a.requires_grad
+        self.context = (a,)
+        self.dim = dim
+        self.keepdims = keepdims
+
+        data = a.data.max(keepdims=keepdims, axis=dim)
+        out = Tensor(data, requires_grad=requires_grad, operation=self)
+
+        a.children.append(out)
+
+        return out
+
+    def backward(self, grad_output: np.ndarray, z):
+
+        (a,) = self.context
+
+        if a.requires_grad:
+
+            indices = np.argmax(a.data, keepdims=self.keepdims, axis=self.dim)
+            mask = np.zeros_like(a.data)
+
+            np.put_along_axis(mask, indices, 1, axis=self.dim)
+
+            a_grad = unbroadcast(grad_output, a) * mask
+
             a.backward(a_grad, z)

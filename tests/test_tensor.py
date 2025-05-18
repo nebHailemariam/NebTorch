@@ -402,3 +402,37 @@ def test_sum():
 
     # # Assert
     assert x_torch.grad.tolist() == x.grad.tolist()
+
+
+def test_max():
+    # Arrange
+    x = torch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    x_nebtorch = nebtorch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+
+    # Act: Forward
+    out = x.max(dim=0, keepdim=True)
+    out_nebtorch = x_nebtorch.max(dim=0, keepdims=True)
+
+    # Assert: Forward
+    assert x_nebtorch.grad == x.grad
+    assert torch.allclose(out.values, torch.tensor(out_nebtorch.data), atol=1e-6)
+
+    # Act: Backward
+    out_nebtorch.backward()
+    out.values.backward(torch.ones_like(out.values))
+
+    # Assert: Backward
+    assert x_nebtorch.grad.tolist()
+    assert x_nebtorch.grad.tolist() == x.grad.tolist()
