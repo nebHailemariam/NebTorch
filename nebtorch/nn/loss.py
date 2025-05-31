@@ -36,7 +36,7 @@ class MSELoss(Loss):
 class CrossEntropyLoss(Loss):
     def __init__(self):
         super().__init__()
-        self.act = Softmax()
+        self.act = Softmax(dim=1)
 
     def forward(self, input: Tensor, target: Tensor) -> Tensor:
         probs = self.act(input)

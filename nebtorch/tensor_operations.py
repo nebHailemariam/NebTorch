@@ -146,7 +146,7 @@ class Tensor:
         op = Exp()
         return op(self)
 
-    def max(self, dim=int | None, keepdims: Literal[False, True] = False):
+    def max(self, dim: int | None = 0, keepdims: Literal[False, True] = False):
         op = Max()
         return op(self, dim=dim, keepdims=keepdims)
 
@@ -517,12 +517,12 @@ class Sum:
 class Max:
 
     def __call__(
-        self, a: Tensor, dim=int | None, keepdims: Literal[False, True] = False
+        self, a: Tensor, dim: int | None = 0, keepdims: Literal[False, True] = False
     ):
         return self.forward(a, dim, keepdims)
 
     def forward(
-        self, a: Tensor, dim=int | None, keepdims: Literal[False, True] = False
+        self, a: Tensor, dim: int | None = 0, keepdims: Literal[False, True] = False
     ):
 
         requires_grad = a.requires_grad
