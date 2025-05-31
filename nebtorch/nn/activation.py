@@ -1,5 +1,6 @@
-from nebtorch.tensor import tensor
+from nebtorch.tensor import Parameter, tensor
 from nebtorch.nn.module import Module
+from nebtorch.nn import Linear
 from nebtorch.nn import Tensor
 from nebtorch.utils import unbroadcast
 import numpy as np
@@ -23,9 +24,13 @@ class Tanh(Module):
 
 class Softmax(Module):
 
-    def forward(self, z: Tensor) -> Tensor:
+    def __init__(self, dim: int):
+        self.dim = dim
 
-        out = z.exp() / (z.exp().sum(axis=1))
+    def forward(self, z: Tensor) -> Tensor:
+        z_max = z.max(dim=self.dim, keepdims=True)
+        z = z - tensor(z_max.data)
+        out = z.exp() / (z.exp().sum(axis=self.dim, keepdims=True))
         return out
 
 
