@@ -138,6 +138,10 @@ class Tensor:
         op = Transpose()
         return op(self)
 
+    def transpose(self, axis: tuple):
+        op = Transpose()
+        return op(self, axis)
+
     def log(self):
         op = Log()
         return op(self)
@@ -336,15 +340,16 @@ class MatMul:
 
 class Transpose:
 
-    def __call__(self, a: Tensor):
-        return self.forward(a)
+    def __call__(self, a: Tensor, axis: tuple = None):
+        return self.forward(a, axis)
 
-    def forward(self, a: Tensor):
+    def forward(self, a: Tensor, axis: tuple = None):
         requires_grad = a.requires_grad
 
         self.context = (a,)
+        self.axis = axis
 
-        data = a.data.T
+        data = np.transpose(a.data, axis) if axis else a.data.T
         out = Tensor(data, requires_grad=requires_grad, operation=self)
 
         a.children.append(out)
@@ -354,9 +359,12 @@ class Transpose:
     def backward(self, grad_output: np.array, z):
 
         (a,) = self.context
+        axis = self.axis
 
         if a.requires_grad:
-            a_grad = unbroadcast(grad_output.T, a)
+            a_grad = unbroadcast(
+                np.transpose(grad_output, axis) if axis else grad_output.T, a
+            )
             a.backward(a_grad, z)
 
 
