@@ -8,7 +8,15 @@ from torch.nn import (
     Sigmoid as torch_Sigmoid,
     Tanh as torch_Tanh,
 )
-from nebtorch.nn import GELU, ReLU, Softmax, Sigmoid, Tanh
+from nebtorch.nn import (
+    GELU,
+    ReLU,
+    Softmax,
+    Sigmoid,
+    Tanh,
+    MultiheadAttention as MultiheadAttention_neb_troch,
+)
+from torch.nn import MultiheadAttention
 
 
 def test_sigmoid():
@@ -103,7 +111,7 @@ def test_softmax():
         requires_grad=True,
     )
     torch_activation = torch_Softmax(dim=1)
-    activation = Softmax()
+    activation = Softmax(dim=1)
 
     # Act
     out_torch = torch_activation(input_torch)
@@ -194,3 +202,49 @@ def test_gelu():
 
     # Assert: Backward
     assert np.allclose(input_torch.detach().numpy(), input.data, atol=1e-6)
+
+
+def test_multihead_attention():
+    # Arrange
+    embed_dim = 4
+    num_heads = 2
+
+    x = nebtorch.tensor(
+        np.array([[[1.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 1.0]]], dtype=np.float32)
+    )
+
+    attention = MultiheadAttention_neb_troch(embed_dim, num_heads)
+
+    # Set weights and biases
+    weights = np.eye(4, dtype=np.float32)
+    attention.weight_query.W.data = weights
+    attention.weight_key.W.data = weights
+    attention.weight_value.W.data = weights
+
+    attention.weight_query.b.data = np.zeros(embed_dim, dtype=np.float32)
+    attention.weight_key.b.data = np.zeros(embed_dim, dtype=np.float32)
+    attention.weight_value.b.data = np.zeros(embed_dim, dtype=np.float32)
+
+    # Act: Forward
+    output, attn_weights = attention(x, x, x)
+
+    # Assert: Forward
+    expected_weights = np.array(
+        [
+            [
+                [[0.8044297, 0.19557032], [0.5, 0.5]],
+                [[0.5, 0.5], [0.19557032, 0.8044297]],
+            ]
+        ],
+        dtype=np.float32,
+    )
+
+    expected_output = np.array(
+        [[[0.8044297, 0.8044297, 0.5, 0.5], [0.5, 0.5, 0.8044297, 0.8044297]]],
+        dtype=np.float32,
+    )
+
+    assert output.shape == (1, 2, 4)
+    assert attn_weights.shape == (1, 2, 2, 2)
+    assert np.allclose(attn_weights.data, expected_weights, atol=1e-6)
+    assert np.allclose(output.data, expected_output, atol=1e-6)
