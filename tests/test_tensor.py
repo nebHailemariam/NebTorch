@@ -192,6 +192,44 @@ def test_transpose():
     assert x_torch.grad.tolist() == x.grad.tolist()
 
 
+def test_transpose_with_axis():
+    # Arrange
+    x_torch = torch.tensor(
+        np.array(
+            [
+                [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]],
+                [[13, 14, 15, 16], [17, 18, 19, 20], [21, 22, 23, 24]],
+            ],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    y_torch = x_torch.transpose(2, 0)
+
+    # Act: Forward
+    x = nebtorch.tensor(
+        np.array(
+            [
+                [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]],
+                [[13, 14, 15, 16], [17, 18, 19, 20], [21, 22, 23, 24]],
+            ],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    y = x.transpose((2, 1, 0))
+
+    # Assert: Forward
+    assert x_torch.grad == x.grad
+    assert y_torch.tolist() == y.data.tolist()
+    # Act: Backward
+    y.backward()
+    y_torch.backward(torch.ones_like(y_torch))
+
+    # Assert: Backward
+    assert x_torch.grad.tolist() == x.grad.tolist()
+
+
 def test_matmul():
     # Arrange
     w_torch = torch.tensor(
