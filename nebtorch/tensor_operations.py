@@ -142,6 +142,10 @@ class Tensor:
         op = Transpose()
         return op(self, axis)
 
+    def reshape(self, shape: tuple):
+        op = Reshape()
+        return op(self, shape)
+
     def log(self):
         op = Log()
         return op(self)
@@ -365,6 +369,34 @@ class Transpose:
             a_grad = unbroadcast(
                 np.transpose(grad_output, axis) if axis else grad_output.T, a
             )
+            a.backward(a_grad, z)
+
+
+class Reshape:
+
+    def __call__(self, a: Tensor, shape: tuple):
+        return self.forward(a, shape)
+
+    def forward(self, a: Tensor, shape: tuple):
+
+        require_grad = a.requires_grad
+
+        self.context = (a,)
+        self.shape = a.shape
+
+        data = a.data.reshape(shape)
+        out = Tensor(data, requires_grad=require_grad, operation=self)
+
+        a.children.append(out)
+
+        return out
+
+    def backward(self, grad_output: np.array, z):
+        (a,) = self.context
+        shape = self.shape
+
+        if a.requires_grad:
+            a_grad = unbroadcast(grad_output.reshape(shape), a)
             a.backward(a_grad, z)
 
 
