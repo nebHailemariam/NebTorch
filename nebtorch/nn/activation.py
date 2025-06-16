@@ -74,14 +74,14 @@ class GELU(Module):
 
 
 def scaled_dot_product_attention(
-    query: Parameter,
-    key: Parameter,
-    value: Parameter,
+    query: Tensor,
+    key: Tensor,
+    value: Tensor,
     act: Module = Softmax(dim=-1),
-) -> tuple[Parameter, Parameter]:
+) -> tuple[Tensor, Tensor]:
     # Scale dot product by sqrt(d_k)
     d_k = query.shape[-1]
-    scores = (query @ Parameter(np.transpose(key.data, (0, 1, 3, 2)))) / np.sqrt(d_k)
+    scores = (query @ tensor(np.transpose(key.data, (0, 1, 3, 2)))) / np.sqrt(d_k)
 
     # Apply softmax to get attention weights
     attention_weights = act(scores)
@@ -124,29 +124,25 @@ class MultiheadAttention(Module):
         batch_size, seq_length, _ = query.data.shape
         # 1. Linear Projection: (batch_size, seq_length, num_heads * head_dim)
         q_proj = self.weight_query(query)
-        k_proj = self.weight_query(key)
-        v_proj = self.weight_query(value)
+        k_proj = self.weight_key(key)
+        v_proj = self.weight_value(value)
 
         # 2. Reshape: (batch_size, seq_length, head_dim, num_heads)
-        q_proj = Parameter(
-            q_proj.data.reshape(batch_size, seq_length, self.num_heads, self.dim)
-        )
-        k_proj = Parameter(
-            k_proj.data.reshape(batch_size, seq_length, self.num_heads, self.dim)
-        )
-        v_proj = Parameter(
-            v_proj.data.reshape(batch_size, seq_length, self.num_heads, self.dim)
-        )
+        q_proj = q_proj.reshape((batch_size, seq_length, self.num_heads, self.dim))
+
+        k_proj = k_proj.reshape((batch_size, seq_length, self.num_heads, self.dim))
+
+        v_proj = v_proj.reshape((batch_size, seq_length, self.num_heads, self.dim))
 
         # 3. Transpose: (batch_size, num_heads, seq_length, head_dim)
-        q = Parameter(np.transpose(q_proj.data, (0, 2, 1, 3)))
-        k = Parameter(np.transpose(k_proj.data, (0, 2, 1, 3)))
-        v = Parameter(np.transpose(v_proj.data, (0, 2, 1, 3)))
+        q = q_proj.transpose((0, 2, 1, 3))
+        k = k_proj.transpose((0, 2, 1, 3))
+        v = v_proj.transpose((0, 2, 1, 3))
 
         # 4. Apply scaled dot product
         out, attn = self.attention(q, k, v)
 
         # Concatenate head: (batch_size, seq_length, concatendated_head_dim )
-        out = Parameter(out.data.reshape(batch_size, seq_length, -1))
+        out = out.reshape((batch_size, seq_length, -1))
 
         return out, attn
