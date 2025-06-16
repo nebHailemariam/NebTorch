@@ -30,6 +30,9 @@ class Tensor:
         if grad is None:
             grad = np.ones_like(self.data, dtype=self.data.dtype)
 
+        # Apply unbroadcast to ensure gradient shapes match
+        grad = unbroadcast(grad, self)
+
         self.grad += grad
 
         if z is not None:
@@ -335,10 +338,12 @@ class MatMul:
         a, b = self.context
 
         if a.requires_grad:
-            a_grad = unbroadcast(grad_output, a) @ b.data.T
+            b_transposed = np.swapaxes(b.data, -2, -1)
+            a_grad = unbroadcast(grad_output, a) @ b_transposed
             a.backward(a_grad, z)
         if b.requires_grad:
-            b_grad = a.data.T @ unbroadcast(grad_output, b)
+            a_transposed = np.swapaxes(a.data, -2, -1)
+            b_grad = a_transposed @ unbroadcast(grad_output, b)
             b.backward(b_grad, z)
 
 
