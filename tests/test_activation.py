@@ -210,7 +210,8 @@ def test_multihead_attention():
     num_heads = 2
 
     x = nebtorch.tensor(
-        np.array([[[1.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 1.0]]], dtype=np.float32)
+        np.array([[[1.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 1.0]]], dtype=np.float32),
+        requires_grad=True,
     )
 
     attention = MultiheadAttention_neb_troch(embed_dim, num_heads)
@@ -248,3 +249,31 @@ def test_multihead_attention():
     assert attn_weights.shape == (1, 2, 2, 2)
     assert np.allclose(attn_weights.data, expected_weights, atol=1e-6)
     assert np.allclose(output.data, expected_output, atol=1e-6)
+
+    # Act: Backward - Testing the main output backward pass
+    output.backward()
+
+    # Assert: Backward - Check that gradients were computed correctly
+    expected_x_grad = np.array(
+        [
+            [
+                [
+                    1.3044297695159912,
+                    1.3044297695159912,
+                    0.6955703496932983,
+                    0.6955703496932983,
+                ],
+                [
+                    0.6955703496932983,
+                    0.6955703496932983,
+                    1.3044297695159912,
+                    1.3044297695159912,
+                ],
+            ]
+        ],
+        dtype=np.float32,
+    )
+
+    assert x.grad is not None
+    assert x.grad.shape == x.shape
+    assert np.allclose(x.grad.data, expected_x_grad, atol=1e-6)
