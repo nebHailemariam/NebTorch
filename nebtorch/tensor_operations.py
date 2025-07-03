@@ -128,6 +128,10 @@ class Tensor:
         op = Mean()
         return op(self, axis=axis, keepdims=keepdims)
 
+    def var(self, dim: int | None = 0, keepdims: Literal[False, True] = False):
+        op = Var()
+        return op(self, dim=dim, keepdims=keepdims)
+
     def sum(
         self,
         keepdims: Literal[False, True] = True,
@@ -518,6 +522,47 @@ class Mean:
         if a.requires_grad:
             a_grad = unbroadcast(grad_output, a) * np.prod(
                 1 / np.array(a.shape)[self.axis]
+            )
+            a.backward(a_grad, z)
+
+
+class Var:
+
+    def __call__(
+        self, a: Tensor, dim: int | None = 0, keepdims: Literal[False, True] = False
+    ):
+        return self.forward(a, dim, keepdims)
+
+    def forward(
+        self, a: Tensor, dim: int | None = 0, keepdims: Literal[False, True] = False
+    ):
+        require_grad = a.requires_grad
+
+        self.context = (a,)
+        self.dim = dim
+        self.keepdims = keepdims
+        # Use ddof=1 to match PyTorch's sample variance behavior
+        data = np.var(a.data, axis=dim, keepdims=keepdims, ddof=1)
+        out = Tensor(data, requires_grad=require_grad, operation=self)
+
+        a.children.append(out)
+
+        return out
+
+    def backward(self, grad_output: np.array, z):
+        (a,) = self.context
+
+        if a.requires_grad:
+            if self.dim is None:
+                N = a.data.size
+            else:
+                N = a.data.shape[self.dim]
+
+            a_grad = (
+                unbroadcast(grad_output, a)
+                * 2
+                * (a.data - a.data.mean(axis=self.dim, keepdims=self.keepdims))
+                / (N - 1)
             )
             a.backward(a_grad, z)
 
