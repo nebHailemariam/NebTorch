@@ -429,16 +429,49 @@ def test_mean():
     )
     out = x.mean(axis=None, keepdims=True)
 
-    # # Assert
+    # Assert: Forward
     assert x_torch.grad == x.grad
     assert out_torch.tolist() == out.data.tolist()
 
-    # Act
+    # Act: Backward
     out.backward()
     out_torch.backward(torch.ones_like(out_torch))
 
-    # # Assert
+    # Assert: Backward
     assert x_torch.grad.tolist() == x.grad.tolist()
+
+
+def test_variance():
+    # Arrange
+    x = torch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    out = x.var(dim=None, keepdim=True)
+
+    # Act: Forward
+    x_nebtorch = nebtorch.tensor(
+        np.array(
+            [[2, 3, -4], [1, -1, 2], [0, 4, 5], [1, 0, -2], [-3, -1, 1]],
+            dtype=np.float32,
+        ),
+        requires_grad=True,
+    )
+    out_nebtorch = x_nebtorch.var(dim=None, keepdims=True)
+
+    # Assert: Forward
+    assert x.grad == x_nebtorch.grad
+    assert torch.allclose(out.data, torch.tensor(out_nebtorch.data), atol=1e-6)
+
+    # Act: Backward
+    out_nebtorch.backward()
+    out.backward(torch.ones_like(out))
+
+    # Assert: Backward
+    assert torch.allclose(x.grad, torch.tensor(x_nebtorch.grad), atol=1e-6)
 
 
 def test_sum():
