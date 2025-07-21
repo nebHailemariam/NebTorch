@@ -128,9 +128,14 @@ class Tensor:
         op = Mean()
         return op(self, axis=axis, keepdims=keepdims)
 
-    def var(self, dim: int | None = 0, keepdims: Literal[False, True] = False):
+    def var(
+        self,
+        dim: int | None = 0,
+        keepdims: Literal[False, True] = False,
+        ddof=1,
+    ):
         op = Var()
-        return op(self, dim=dim, keepdims=keepdims)
+        return op(self, dim=dim, keepdims=keepdims, ddof=ddof)
 
     def sum(
         self,
@@ -529,20 +534,28 @@ class Mean:
 class Var:
 
     def __call__(
-        self, a: Tensor, dim: int | None = 0, keepdims: Literal[False, True] = False
+        self,
+        a: Tensor,
+        dim: int | None = 0,
+        keepdims: Literal[False, True] = False,
+        ddof=1,
     ):
-        return self.forward(a, dim, keepdims)
+        return self.forward(a, dim, keepdims, ddof)
 
     def forward(
-        self, a: Tensor, dim: int | None = 0, keepdims: Literal[False, True] = False
+        self,
+        a: Tensor,
+        dim: int | None = 0,
+        keepdims: Literal[False, True] = False,
+        ddof=1,
     ):
         require_grad = a.requires_grad
 
         self.context = (a,)
         self.dim = dim
         self.keepdims = keepdims
-        # Use ddof=1 to match PyTorch's sample variance behavior
-        data = np.var(a.data, axis=dim, keepdims=keepdims, ddof=1)
+        # Use ddof=1 to match PyTorch's sample variance behavior as the default
+        data = np.var(a.data, axis=dim, keepdims=keepdims, ddof=ddof)
         out = Tensor(data, requires_grad=require_grad, operation=self)
 
         a.children.append(out)
