@@ -4,3 +4,4 @@ from .loss import *
 from .activation import *
 from .rnn import *
 from .gru import *
+from .batchnorm import *
