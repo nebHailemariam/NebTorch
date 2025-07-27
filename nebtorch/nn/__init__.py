@@ -5,3 +5,4 @@ from .activation import *
 from .rnn import *
 from .gru import *
 from .batchnorm import *
+from .dropout import *
