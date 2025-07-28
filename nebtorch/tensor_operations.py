@@ -170,6 +170,10 @@ class Tensor:
         op = Max()
         return op(self, dim=dim, keepdims=keepdims)
 
+    def __getitem__(self, key):
+        op = Slice()
+        return op(self, key)
+
 
 def tensor(data):
     if isinstance(data, Tensor):
@@ -653,4 +657,31 @@ class Max:
 
             a_grad = unbroadcast(grad_output, a) * mask
 
+            a.backward(a_grad, z)
+
+
+class Slice:
+
+    def __call__(self, a: Tensor, key):
+
+        return self.forward(a, key)
+
+    def forward(self, a: Tensor, key):
+
+        requires_grad = a.requires_grad
+        self.context = (a,)
+        self.key = key
+
+        data = a.data[key]
+        out = Tensor(data, requires_grad=requires_grad, operation=self)
+
+        a.children.append(out)
+
+        return out
+
+    def backward(self, grad_output: np.array, z):
+        (a,) = self.context
+        if a.requires_grad:
+            a_grad = np.zeros_like(a.data)
+            np.add.at(a_grad, self.key, grad_output)
             a.backward(a_grad, z)

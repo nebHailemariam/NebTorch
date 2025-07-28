@@ -539,3 +539,26 @@ def test_max():
     # Assert: Backward
     assert x_nebtorch.grad.tolist()
     assert x_nebtorch.grad.tolist() == x.grad.tolist()
+
+
+def test_slice():
+
+    # Arrange
+    input_data = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]], dtype=np.float32)
+    key = np.array([0, 2])
+
+    # Act: Forward
+    input = torch.tensor(input_data, requires_grad=True)
+    output = input[key]
+    input_nebtorch = nebtorch.tensor(input_data, requires_grad=True)
+    output_nebtorch = input_nebtorch[key]
+
+    # Assert: Forward
+    assert output.tolist() == output_nebtorch.data.tolist()
+
+    # Act: Backward
+    output_nebtorch.backward()
+    output.backward(torch.ones_like(output))
+
+    # Assert: Backward
+    assert input.grad.tolist() == input_nebtorch.grad.tolist()
