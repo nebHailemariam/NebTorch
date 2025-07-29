@@ -6,3 +6,5 @@ from .rnn import *
 from .gru import *
 from .batchnorm import *
 from .dropout import *
+from .normalization import *
+from .sparse import *
