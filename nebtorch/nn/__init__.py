@@ -8,3 +8,4 @@ from .batchnorm import *
 from .dropout import *
 from .normalization import *
 from .sparse import *
+from .upsampling import *
