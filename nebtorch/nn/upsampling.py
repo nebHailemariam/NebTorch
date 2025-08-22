@@ -14,7 +14,7 @@ class Upsampling1d(Module):
         batch_size, in_channels, input_width = input.shape
         output_width = self.upsampling_factor * (input_width - 1) + 1
 
-        # Todo
+        # TODO
         Z = np.zeros((batch_size, in_channels, output_width), dtype=input.data.dtype)
 
         # Iterate over the input array A and fill the upsampled array Z
@@ -77,7 +77,7 @@ class Downsample1d:
 
         batch_size, in_channels, output_width = grad_output.shape
         (input,) = self.context
-        # Todo
+        # TODO
         dLdA = np.zeros(
             (batch_size, in_channels, self.input_width), dtype=grad_output.dtype
         )  # TODO
@@ -90,3 +90,57 @@ class Downsample1d:
 
         if input.requires_grad:
             input.backward(dLdA, z)
+
+
+class Upsample2d:
+
+    def __init__(self, upsampling_factor):
+        self.upsampling_factor = upsampling_factor
+
+    def forward(self, input: Tensor):
+        batch_size, in_channels, input_height, input_width = input.shape
+
+        output_height = self.upsampling_factor * (input_height - 1) + 1
+        output_width = self.upsampling_factor * (input_width - 1) + 1
+
+        self.context = (input,)
+
+        # TODO
+        Z = np.zeros(
+            (batch_size, in_channels, output_height, output_width),
+            dtype=input.data.dtype,
+        )
+
+        # Iterate over the input array A and fill the upsampled array Z
+        for b in range(batch_size):
+            for c in range(in_channels):
+                for h in range(input_width):
+                    for i in range(input_width):
+                        Z[
+                            b, c, h * self.upsampling_factor, i * self.upsampling_factor
+                        ] = input.data[b, c, h, i]
+
+        out = Tensor(Z, requires_grad=input.requires_grad, operation=self)
+        return out
+
+    def backward(self, grad_output: np.array, z):
+
+        batch_size, in_channels, output_height, out_width = grad_output.shape
+        input_height = int(((output_height - 1) / self.upsampling_factor) + 1)
+        input_width = int(((out_width - 1) / self.upsampling_factor) + 1)
+
+        dLdA = np.zeros(
+            (batch_size, in_channels, input_height, input_width),
+            dtype=grad_output.dtype,
+        )  # TODO
+
+        # Iterate over the output array grad_output and fill the input array dLdA
+        for b in range(batch_size):
+            for c in range(in_channels):
+                for h in range(input_height):
+                    for i in range(input_width):
+                        dLdA[b, c, h, i] = grad_output[
+                            b, c, h * self.upsampling_factor, i * self.upsampling_factor
+                        ]
+
+        return dLdA
