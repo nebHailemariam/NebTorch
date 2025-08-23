@@ -119,6 +119,10 @@ class Upsample2d(Module):
                         ] = input.data[b, c, h, i]
 
         out = Tensor(Z, requires_grad=input.requires_grad, operation=self)
+
+        self.parents = (input,)
+        input.children.append(out)
+
         return out
 
     def backward(self, grad_output: np.array, z):
@@ -177,6 +181,10 @@ class Downsample2d(Module):
                             i * self.downsampling_factor,
                         ]
         out = Tensor(Z, requires_grad=input.requires_grad, operation=self)
+
+        self.parents = (input,)
+        input.children.append(out)
+
         return out
 
     def backward(self, grad_output: np.array, z):
