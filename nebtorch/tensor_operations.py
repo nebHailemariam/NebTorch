@@ -50,6 +50,10 @@ class Tensor:
     def to_list(self):
         return self.data.tolist()
 
+    @property
+    def dtype(self):
+        return self.data.dtype
+
     def to_array(self):
         return self.data
 
