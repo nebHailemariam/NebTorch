@@ -1,6 +1,8 @@
 from nebtorch import Parameter, Tensor
 from nebtorch.nn.module import Module
 import numpy as np
+from nebtorch.nn.upsampling import Downsample1d
+from nebtorch.tensor import tensor
 
 
 class Conv1d_stride1(Module):
@@ -98,3 +100,38 @@ class Conv1d_stride1(Module):
 
         if input.requires_grad:
             input.backward(dLdA, z)
+
+
+class Conv1d:
+    def __init__(self, in_channels, out_channels, kernel_size, stride, padding=0):
+        # Do not modify the variable names
+
+        self.stride = stride
+        self.padding = padding
+
+        # Initialize Conv1d_stride1() and Downsample1d() instance
+        self.conv1d_stride1 = Conv1d_stride1(
+            in_channels, out_channels, kernel_size
+        )  # TODO
+        self.downsample1d = Downsample1d(stride)  # TODO
+
+    def forward(self, input: Tensor):
+
+        # Pad the input appropriately using np.pad() function
+        # TODO
+        padded_A = tensor(
+            np.pad(
+                input.data,
+                ((0, 0), (0, 0), (int(self.padding), int(self.padding))),
+                constant_values=0,
+            ),
+            requires_grad=input.requires_grad,
+        )
+        # Call conv1d_stride1
+        # TODO
+        conv = self.conv1d_stride1.forward(padded_A)
+
+        # Call downsample1d
+        out = self.downsample1d.forward(conv)  # TODO
+
+        return out
