@@ -5,6 +5,10 @@ if TYPE_CHECKING:
 
 
 class Module:
+    """
+    Base class for neural networks.
+    Neural network modules should be a subclass of this class.
+    """
 
     def __init__(self):
 
