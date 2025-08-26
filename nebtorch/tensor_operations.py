@@ -624,7 +624,7 @@ class Sum(Module):
 
         return out
 
-    def backward(self, grad_output: np.ndarray, z) -> None:
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
 
         (a,) = self.context
 
@@ -656,7 +656,7 @@ class Max(Module):
 
         return out
 
-    def backward(self, grad_output: np.ndarray, z) -> None:
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
 
         (a,) = self.context
 
