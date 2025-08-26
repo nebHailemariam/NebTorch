@@ -1,4 +1,7 @@
-from ..tensor import *
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ..tensor import Tensor
 
 
 class Module:
@@ -7,16 +10,18 @@ class Module:
 
         self.mode = "train"
 
-    def __call__(self, *args) -> Tensor:
+    def __call__(self, *args) -> "Tensor":
         return self.forward(*args)
 
-    def forward(self, *args) -> Tensor:
+    def forward(self, *args) -> "Tensor":
         raise NotImplemented
 
     def backward(self, *args) -> None:
         raise NotImplemented
 
     def parameters(self):
+        # Import at runtime to avoid circular dependency error
+        from ..tensor import Tensor, Parameter
 
         params = []
 

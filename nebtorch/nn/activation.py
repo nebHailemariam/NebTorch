@@ -59,7 +59,7 @@ class GELU(Module):
         self.context = (z,)
         return out
 
-    def backward(self, grad_output: np.array, z) -> None:
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
 
         (z_input,) = self.context
         if z.requires_grad:

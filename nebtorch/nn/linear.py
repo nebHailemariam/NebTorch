@@ -1,4 +1,6 @@
 from .module import *
+import numpy as np
+from ..tensor import Tensor, Parameter
 
 
 class Linear(Module):
