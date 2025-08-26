@@ -10,10 +10,30 @@ class Tensor:
 
     def __init__(
         self,
-        data: Union[np.array, list],
+        data: np.ndarray,
         requires_grad: bool = False,
         operation: Module | None = None,
     ) -> None:
+        """
+        Initialize a Tensor with automatic differentiation support.
+
+        Attributes:
+            data: A numpy array containing the tensor data
+            requires_grad: A boolean flag that enables gradient computation and accumulation during backpropagation
+            operation: A reference to the operation that created this tensor, used for building the computation graph
+            children: A list of tensors that depend on this tensor (e.g., if C = A + B, then C is a child of both A and B).
+                     Helps maintain the computation graph and ensures proper gradient flow during backpropagation.
+                     Prevents premature removal of nodes from the computation graph.
+
+                     Example:
+                     A = Tensor([1, 2], requires_grad=True)
+                     B = Tensor([3, 4], requires_grad=True)
+                     C = A + B  # A.children = [C], B.children = [C]
+                     D = C * 2  # C.children = [D], D.children = []
+
+                     During backward: D -> C -> A, B (proper order maintained)
+            grad: The accumulated gradient for this tensor during backpropagation
+        """
 
         self.data: np.ndarray = np.array(data)
         self.requires_grad: bool = requires_grad
