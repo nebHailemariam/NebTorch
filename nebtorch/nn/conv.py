@@ -43,7 +43,6 @@ class Conv1d_stride1(Module):
 
         out = Tensor(Z, requires_grad=input.requires_grad, operation=self)
 
-        self.parents = (input,)
         input.children.append(out)
 
         return out
@@ -191,7 +190,6 @@ class Conv2d_stride1(Module):
                         Z[b, c, o_h, o_w] = result
         out = tensor(Z, requires_grad=input.requires_grad, operation=self)
 
-        self.parents = (input,)
         input.children.append(out)
 
         return out

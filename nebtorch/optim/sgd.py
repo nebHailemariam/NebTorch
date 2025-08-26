@@ -7,9 +7,8 @@ import numpy as np
 class SGD(Optimizer):
 
     def __init__(self, parameters: List[Parameter], lr=0.1, memontem=0):
-        super().__init__()
+        super().__init__(parameters)
 
-        self.params = parameters
         self.lr = lr
         self.memontem = memontem
         if memontem:
