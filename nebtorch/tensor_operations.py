@@ -1,25 +1,31 @@
+from __future__ import annotations
 from typing import Literal, Optional, Union
 import numpy as np
+from .nn.module import Module
 from .utils import unbroadcast
 
 
 class Tensor:
+    """A multi-dimentional data structure that supports autograd operations."""
 
     def __init__(
-        self, data: Union[np.array, list], requires_grad: bool = False, operation=None
+        self,
+        data: Union[np.array, list],
+        requires_grad: bool = False,
+        operation: Module | None = None,
     ) -> None:
 
         self.data: np.ndarray = np.array(data)
-        self.requires_grad = requires_grad
-        self.operation = operation
-        self.children = []
-        self.shape = self.data.shape
-        self.grad = None
+        self.requires_grad: bool = requires_grad
+        self.operation: Module | None = operation
+        self.children: list[Tensor] = []
+        self.shape: tuple = self.data.shape
+        self.grad: np.ndarray | None = None
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"""({self.data}, requires_grad = {self.requires_grad})"""
 
-    def backward(self, grad=None, z=None):
+    def backward(self, grad: np.ndarray | None = None, z: Tensor | None = None) -> None:
 
         if not self.requires_grad:
             raise Exception("require_grad is set to False")
@@ -47,23 +53,23 @@ class Tensor:
             if not self.children:
                 self.operation.backward(self.grad, self)
 
-    def to_list(self):
+    def to_list(self) -> list:
         return self.data.tolist()
 
     @property
-    def dtype(self):
+    def dtype(self) -> np.dtype:
         return self.data.dtype
 
-    def to_array(self):
+    def to_array(self) -> np.ndarray:
         return self.data
 
-    def zero_grad(self):
+    def zero_grad(self) -> None:
         if not self.requires_grad:
             raise Exception("require_grad is set to False")
 
         self.grad = np.zeros_like(self.grad)
 
-    def zero_grad_tree(self):
+    def zero_grad_tree(self) -> None:
 
         self.zero_grad()
 
@@ -72,55 +78,55 @@ class Tensor:
                 parent.zero_grad_tree()
             self.operation = None
 
-    def __add__(self, other: "Tensor"):
+    def __add__(self, other: Tensor) -> Tensor:
         op = Add()
         return op(self, tensor(other))
 
-    def __radd__(self, other: "Tensor"):
+    def __radd__(self, other: Tensor) -> Tensor:
         op = Add()
         return op(self, tensor(other))
 
-    def __iadd__(self, other: "Tensor"):
+    def __iadd__(self, other: Tensor) -> Tensor:
         op = Add()
         return op(self, tensor(other))
 
-    def __sub__(self, other: "Tensor"):
+    def __sub__(self, other: Tensor) -> Tensor:
         op = Sub()
         return op(self, tensor(other))
 
-    def __rsub__(self, other: "Tensor"):
+    def __rsub__(self, other: Tensor) -> Tensor:
         op = Sub()
         return op(self, tensor(other))
 
-    def __isub__(self, other: "Tensor"):
+    def __isub__(self, other: Tensor) -> Tensor:
         op = Sub()
         return op(self, tensor(other))
 
-    def __neg__(self):
+    def __neg__(self) -> Tensor:
         op = Neg()
         return op(self)
 
-    def __mul__(self, other: "Tensor"):
+    def __mul__(self, other: Tensor) -> Tensor:
         op = Mul()
         return op(self, tensor(other))
 
-    def __rmul__(self, other: "Tensor"):
+    def __rmul__(self, other: Tensor) -> Tensor:
         op = Mul()
         return op(self, tensor(other))
 
-    def __imul__(self, other: "Tensor"):
+    def __imul__(self, other: Tensor) -> Tensor:
         op = Mul()
         return op(self, tensor(other))
 
-    def __truediv__(self, other: "Tensor"):
+    def __truediv__(self, other: Tensor) -> Tensor:
         op = Div()
         return op(self, tensor(other))
 
-    def __matmul__(self, other: "Tensor"):
+    def __matmul__(self, other: Tensor) -> Tensor:
         op = MatMul()
         return op(self, other)
 
-    def __pow__(self, pow: Union[int, float]):
+    def __pow__(self, pow: Union[int, float]) -> Tensor:
         op = Pow()
         return op(self, pow)
 
@@ -128,7 +134,7 @@ class Tensor:
         self,
         keepdims: Literal[False, True] = True,
         axis: Optional[int] = None,
-    ):
+    ) -> Tensor:
         op = Mean()
         return op(self, axis=axis, keepdims=keepdims)
 
@@ -137,7 +143,7 @@ class Tensor:
         dim: int | None = 0,
         keepdims: Literal[False, True] = False,
         ddof=1,
-    ):
+    ) -> Tensor:
         op = Var()
         return op(self, dim=dim, keepdims=keepdims, ddof=ddof)
 
@@ -145,51 +151,53 @@ class Tensor:
         self,
         keepdims: Literal[False, True] = True,
         axis: Optional[int] = None,
-    ):
+    ) -> Tensor:
         op = Sum()
         return op(self, axis=axis, keepdims=keepdims)
 
     @property
-    def T(self):
+    def T(self) -> Tensor:
         op = Transpose()
         return op(self)
 
-    def transpose(self, axis: tuple):
+    def transpose(self, axis: tuple) -> Tensor:
         op = Transpose()
         return op(self, axis)
 
-    def reshape(self, shape: tuple):
+    def reshape(self, shape: tuple) -> Tensor:
         op = Reshape()
         return op(self, shape)
 
-    def log(self):
+    def log(self) -> Tensor:
         op = Log()
         return op(self)
 
-    def exp(self):
+    def exp(self) -> Tensor:
         op = Exp()
         return op(self)
 
-    def max(self, dim: int | None = 0, keepdims: Literal[False, True] = False):
+    def max(
+        self, dim: int | None = 0, keepdims: Literal[False, True] = False
+    ) -> Tensor:
         op = Max()
         return op(self, dim=dim, keepdims=keepdims)
 
-    def __getitem__(self, key):
+    def __getitem__(self, key) -> Tensor:
         op = Slice()
         return op(self, key)
 
 
-def tensor(data):
+def tensor(data) -> Tensor:
     if isinstance(data, Tensor):
         return data
     return Tensor(data)
 
 
-class Add:
-    def __call__(self, a: Tensor, b: Tensor):
+class Add(Module):
+    def __call__(self, a: Tensor, b: Tensor) -> Tensor:
         return self.forward(a, b)
 
-    def forward(self, a: Tensor, b: Tensor):
+    def forward(self, a: Tensor, b: Tensor) -> Tensor:
         requires_grad = a.requires_grad or b.requires_grad
 
         data = a.data + b.data
@@ -204,7 +212,7 @@ class Add:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
 
         a, b = self.context
 
@@ -217,12 +225,12 @@ class Add:
             b.backward(b_grad, z)
 
 
-class Sub:
+class Sub(Module):
 
-    def __call__(self, a: Tensor, b: Tensor):
+    def __call__(self, a: Tensor, b: Tensor) -> Tensor:
         return self.forward(a, b)
 
-    def forward(self, a: Tensor, b: Tensor):
+    def forward(self, a: Tensor, b: Tensor) -> Tensor:
         requires_grad = a.requires_grad or b.requires_grad
 
         self.context = (a, b)
@@ -235,7 +243,7 @@ class Sub:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
 
         a, b = self.context
 
@@ -248,12 +256,12 @@ class Sub:
             b.backward(b_grad, z)
 
 
-class Neg:
+class Neg(Module):
 
-    def __call__(self, a: Tensor):
+    def __call__(self, a: Tensor) -> Tensor:
         return self.forward(a)
 
-    def forward(self, a: Tensor):
+    def forward(self, a: Tensor) -> Tensor:
         requires_grad = a.requires_grad
         self.context = (a,)
 
@@ -264,7 +272,7 @@ class Neg:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
 
         (a,) = self.context
 
@@ -273,12 +281,12 @@ class Neg:
             a.backward(a_grad, z)
 
 
-class Mul:
+class Mul(Module):
 
-    def __call__(self, a: Tensor, b: Tensor):
+    def __call__(self, a: Tensor, b: Tensor) -> Tensor:
         return self.forward(a, b)
 
-    def forward(self, a: Tensor, b: Tensor):
+    def forward(self, a: Tensor, b: Tensor) -> Tensor:
         requires_grad = a.requires_grad or b.requires_grad
 
         self.context = (a, b)
@@ -291,7 +299,7 @@ class Mul:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
 
         a, b = self.context
 
@@ -303,12 +311,12 @@ class Mul:
             b.backward(b_grad, z)
 
 
-class Div:
+class Div(Module):
 
-    def __call__(self, a: Tensor, b: Tensor):
+    def __call__(self, a: Tensor, b: Tensor) -> Tensor:
         return self.forward(a, b)
 
-    def forward(self, a: Tensor, b: Tensor):
+    def forward(self, a: Tensor, b: Tensor) -> Tensor:
         requires_grad = a.requires_grad or b.requires_grad
 
         self.context = (a, b)
@@ -321,7 +329,7 @@ class Div:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
         a, b = self.context
 
         if a.requires_grad:
@@ -332,12 +340,12 @@ class Div:
             b.backward(b_grad, z)
 
 
-class MatMul:
+class MatMul(Module):
 
-    def __call__(self, a: Tensor, b: Tensor):
+    def __call__(self, a: Tensor, b: Tensor) -> Tensor:
         return self.forward(a, b)
 
-    def forward(self, a: Tensor, b: Tensor):
+    def forward(self, a: Tensor, b: Tensor) -> Tensor:
         requires_grad = a.requires_grad or b.requires_grad
 
         self.context = (a, b)
@@ -350,7 +358,7 @@ class MatMul:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
 
         a, b = self.context
 
@@ -364,12 +372,12 @@ class MatMul:
             b.backward(b_grad, z)
 
 
-class Transpose:
+class Transpose(Module):
 
-    def __call__(self, a: Tensor, axis: tuple = None):
+    def __call__(self, a: Tensor, axis: tuple = None) -> Tensor:
         return self.forward(a, axis)
 
-    def forward(self, a: Tensor, axis: tuple = None):
+    def forward(self, a: Tensor, axis: tuple = None) -> Tensor:
         requires_grad = a.requires_grad
 
         self.context = (a,)
@@ -382,7 +390,7 @@ class Transpose:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
 
         (a,) = self.context
         axis = self.axis
@@ -394,12 +402,12 @@ class Transpose:
             a.backward(a_grad, z)
 
 
-class Reshape:
+class Reshape(Module):
 
-    def __call__(self, a: Tensor, shape: tuple):
+    def __call__(self, a: Tensor, shape: tuple) -> Tensor:
         return self.forward(a, shape)
 
-    def forward(self, a: Tensor, shape: tuple):
+    def forward(self, a: Tensor, shape: tuple) -> Tensor:
 
         require_grad = a.requires_grad
 
@@ -413,7 +421,7 @@ class Reshape:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
         (a,) = self.context
         shape = self.shape
 
@@ -422,12 +430,12 @@ class Reshape:
             a.backward(a_grad, z)
 
 
-class Log:
+class Log(Module):
 
-    def __call__(self, a: Tensor):
+    def __call__(self, a: Tensor) -> Tensor:
         return self.forward(a)
 
-    def forward(self, a: Tensor):
+    def forward(self, a: Tensor) -> Tensor:
         requires_grad = a.requires_grad
 
         self.context = (a,)
@@ -439,7 +447,7 @@ class Log:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
 
         (a,) = self.context
 
@@ -448,12 +456,12 @@ class Log:
             a.backward(a_grad, z)
 
 
-class Exp:
+class Exp(Module):
 
-    def __call__(self, a: Tensor):
+    def __call__(self, a: Tensor) -> Tensor:
         return self.forward(a)
 
-    def forward(self, a: Tensor):
+    def forward(self, a: Tensor) -> Tensor:
         requires_grad = a.requires_grad
 
         self.context = (a,)
@@ -465,7 +473,7 @@ class Exp:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
 
         (a,) = self.context
 
@@ -474,12 +482,12 @@ class Exp:
             a.backward(a_grad, z)
 
 
-class Pow:
+class Pow(Module):
 
-    def __call__(self, a: Tensor, pow: Union[int, float]):
+    def __call__(self, a: Tensor, pow: Union[int, float]) -> Tensor:
         return self.forward(a, pow)
 
-    def forward(self, a: Tensor, pow: Union[int, float]):
+    def forward(self, a: Tensor, pow: Union[int, float]) -> Tensor:
         requires_grad = a.requires_grad
 
         self.context = (a, pow)
@@ -491,7 +499,7 @@ class Pow:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
 
         a, pow = self.context
 
@@ -500,14 +508,14 @@ class Pow:
             a.backward(a_grad, z)
 
 
-class Mean:
+class Mean(Module):
 
     def __call__(
         self,
         a: Tensor,
         keepdims: Literal[False, True] = None,
         axis: Optional[int] = None,
-    ):
+    ) -> Tensor:
         return self.forward(a, keepdims, axis)
 
     def forward(
@@ -515,7 +523,7 @@ class Mean:
         a: Tensor,
         keepdims: Literal[False, True] = True,
         axis: Optional[int] = None,
-    ):
+    ) -> Tensor:
         requires_grad = a.requires_grad
 
         self.context = (a,)
@@ -528,7 +536,7 @@ class Mean:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
 
         (a,) = self.context
 
@@ -539,7 +547,7 @@ class Mean:
             a.backward(a_grad, z)
 
 
-class Var:
+class Var(Module):
 
     def __call__(
         self,
@@ -547,7 +555,7 @@ class Var:
         dim: int | None = 0,
         keepdims: Literal[False, True] = False,
         ddof=1,
-    ):
+    ) -> Tensor:
         return self.forward(a, dim, keepdims, ddof)
 
     def forward(
@@ -556,7 +564,7 @@ class Var:
         dim: int | None = 0,
         keepdims: Literal[False, True] = False,
         ddof=1,
-    ):
+    ) -> Tensor:
         require_grad = a.requires_grad
 
         self.context = (a,)
@@ -570,7 +578,7 @@ class Var:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
         (a,) = self.context
 
         if a.requires_grad:
@@ -588,14 +596,14 @@ class Var:
             a.backward(a_grad, z)
 
 
-class Sum:
+class Sum(Module):
 
     def __call__(
         self,
         a: Tensor,
         keepdims: Literal[False, True] = None,
         axis: Optional[int] = None,
-    ):
+    ) -> Tensor:
         return self.forward(a, keepdims, axis)
 
     def forward(
@@ -603,7 +611,7 @@ class Sum:
         a: Tensor,
         keepdims: Literal[False, True] = True,
         axis: Optional[int] = None,
-    ):
+    ) -> Tensor:
         requires_grad = a.requires_grad
 
         self.context = (a,)
@@ -616,7 +624,7 @@ class Sum:
 
         return out
 
-    def backward(self, grad_output: np.ndarray, z):
+    def backward(self, grad_output: np.ndarray, z) -> None:
 
         (a,) = self.context
 
@@ -625,16 +633,16 @@ class Sum:
             a.backward(a_grad, z)
 
 
-class Max:
+class Max(Module):
 
     def __call__(
         self, a: Tensor, dim: int | None = 0, keepdims: Literal[False, True] = False
-    ):
+    ) -> Tensor:
         return self.forward(a, dim, keepdims)
 
     def forward(
         self, a: Tensor, dim: int | None = 0, keepdims: Literal[False, True] = False
-    ):
+    ) -> Tensor:
 
         requires_grad = a.requires_grad
         self.context = (a,)
@@ -648,7 +656,7 @@ class Max:
 
         return out
 
-    def backward(self, grad_output: np.ndarray, z):
+    def backward(self, grad_output: np.ndarray, z) -> None:
 
         (a,) = self.context
 
@@ -664,13 +672,13 @@ class Max:
             a.backward(a_grad, z)
 
 
-class Slice:
+class Slice(Module):
 
-    def __call__(self, a: Tensor, key):
+    def __call__(self, a: Tensor, key) -> Tensor:
 
         return self.forward(a, key)
 
-    def forward(self, a: Tensor, key):
+    def forward(self, a: Tensor, key) -> Tensor:
 
         requires_grad = a.requires_grad
         self.context = (a,)
@@ -683,7 +691,7 @@ class Slice:
 
         return out
 
-    def backward(self, grad_output: np.array, z):
+    def backward(self, grad_output: np.ndarray, z: Tensor | None = None) -> None:
         (a,) = self.context
         if a.requires_grad:
             a_grad = np.zeros_like(a.data)
