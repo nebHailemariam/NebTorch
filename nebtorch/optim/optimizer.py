@@ -3,6 +3,11 @@ from nebtorch.tensor import Parameter
 
 
 class Optimizer:
+    """
+    Base class for all neural network optimizers.
+    Optimizers should be a subclass of this class.
+    """
+
     def __init__(self, parameters: List[Parameter]):
         self.params = parameters
         pass
