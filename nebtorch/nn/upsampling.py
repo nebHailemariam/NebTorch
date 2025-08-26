@@ -120,7 +120,6 @@ class Upsample2d(Module):
 
         out = Tensor(Z, requires_grad=input.requires_grad, operation=self)
 
-        self.parents = (input,)
         input.children.append(out)
 
         return out
@@ -182,7 +181,6 @@ class Downsample2d(Module):
                         ]
         out = Tensor(Z, requires_grad=input.requires_grad, operation=self)
 
-        self.parents = (input,)
         input.children.append(out)
 
         return out

@@ -27,7 +27,6 @@ class MaxPool2d_stride1(Module):
                         )
         out = Tensor(Z, requires_grad=input.requires_grad, operation=self)
 
-        self.parents = (input,)
         input.children.append(out)
 
         return out
@@ -84,7 +83,7 @@ class MeanPool2d_stride1(Module):
                             input.data[b, c, o : o + self.kernel, h : h + self.kernel]
                         )
         out = Tensor(Z, requires_grad=input.requires_grad, operation=self)
-        self.parents = (input,)
+
         input.children.append(out)
 
         return out

@@ -52,8 +52,6 @@ class GELU(Module):
         data = 0.5 * z.data * (1 + scipy.special.erf(z.data / np.sqrt(2)))
         out = tensor(data, requires_grad=requires_grad, operation=self)
 
-        self.parents = (z,)
-
         z.children.append(out)
 
         self.context = (z,)

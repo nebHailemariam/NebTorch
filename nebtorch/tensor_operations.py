@@ -223,8 +223,6 @@ class Add(Module):
         data = a.data + b.data
         out = Tensor(data, requires_grad, operation=self)
 
-        self.parents = (a, b)
-
         a.children.append(out)
         b.children.append(out)
 
