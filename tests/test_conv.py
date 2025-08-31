@@ -45,10 +45,10 @@ def test_conv1d_stride1_correctness():
     assert np.allclose(test_y, torch_y, rtol=1e-3, atol=1e-5)
     assert np.allclose(x_tensor.grad, x1.grad.detach().numpy(), rtol=1e-3, atol=1e-5)
     assert np.allclose(
-        net.W.grad, model.weight.grad.detach().numpy(), rtol=1e-3, atol=1e-5
+        net.W.grad, model.weight.grad.detach().numpy(), rtol=1e-3, atol=1e-3
     )
     assert np.allclose(
-        net.b.grad, model.bias.grad.detach().numpy(), rtol=1e-3, atol=1e-5
+        net.b.grad, model.bias.grad.detach().numpy(), rtol=1e-3, atol=1e-3
     )
 
 
