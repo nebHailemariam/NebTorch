@@ -29,7 +29,7 @@ class Softmax(Module):
 
     def forward(self, z: Tensor) -> Tensor:
         z_max = z.max(dim=self.dim, keepdims=True)
-        z = z - tensor(z_max.data)
+        z = z - z_max
         out = z.exp() / (z.exp().sum(axis=self.dim, keepdims=True))
         return out
 
