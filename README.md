@@ -118,15 +118,6 @@ accuracy = np.sum(predictions == Y_test.data) / Y_test.shape[0] * 100
 print(f"Test Accuracy: {accuracy:.2f}%")
 ```
 
-### What This Example Demonstrates
-
-- **Custom Modules**: Creating neural network modules by inheriting from `Module`
-- **Built-in Layers**: Using `Linear` layers and `ReLU` activation functions
-- **Loss Functions**: Setting up `CrossEntropyLoss` for classification
-- **Optimizers**: Using `SGD` optimizer for training
-- **Mini-batch Training**: Training with small batches for better convergence
-- **Model Evaluation**: Assessing performance on test data
-
 ## Implementation Overview
 
 ### Base Classes
