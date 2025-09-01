@@ -225,5 +225,6 @@ print(f"Test Accuracy: {accuracy:.2f}%")
 
 ## References
 
+- [https://deeplearning.cs.cmu.edu/F24/index.html](https://deeplearning.cs.cmu.edu/F24/index.html)
 - [Autograd-from-scratch by eduardoleao052](https://github.com/eduardoleao052/Autograd-from-scratch/)
 - [PuruTorch by puru-samal](https://github.com/puru-samal/PuruTorch)
